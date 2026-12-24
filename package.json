@@ -1,0 +1,16 @@
+{
+  "name": "madrasa-management-system",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Production-ready Madrasa Management System (React Native + Expo + Express + MongoDB)",
+  "scripts": {
+    "mobile": "npm --prefix mobile start",
+    "mobile:android": "npm --prefix mobile run android",
+    "mobile:ios": "npm --prefix mobile run ios",
+    "mobile:typecheck": "npm --prefix mobile run typecheck",
+    "backend": "npm --prefix backend run dev",
+    "backend:build": "npm --prefix backend run build",
+    "backend:start": "npm --prefix backend run start",
+    "backend:typecheck": "npm --prefix backend run typecheck"
+  }
+}

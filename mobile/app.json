@@ -1,0 +1,28 @@
+{
+  "expo": {
+    "name": "Madrasa Management",
+    "slug": "madrasa-management-system",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "madrasa",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "backgroundColor": "#F8FAF7",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.madrasa.management"
+    },
+    "android": {
+      "package": "com.madrasa.management",
+      "adaptiveIcon": {
+        "backgroundColor": "#166534"
+      }
+    },
+    "plugins": [
+      "expo-router"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
