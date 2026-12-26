@@ -47,7 +47,7 @@ export default function ResetPasswordScreen() {
 
   return (
     <ScreenContainer padded={false} scrollable>
-      <CustomHeader title="Reset Password" showBack onBackPress={() => router.back()} />
+      <CustomHeader title="Reset Password" showBack onBackPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       <View style={styles.content}>
         {error ? <ErrorMessage message={error} /> : null}
         {success ? <Text style={styles.success}>{success}</Text> : null}

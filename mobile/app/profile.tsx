@@ -20,7 +20,7 @@ export default function ProfileScreen() {
 
   return (
     <ScreenContainer padded={false} scrollable>
-      <CustomHeader title="Account Profile" showBack onBackPress={() => router.back()} />
+      <CustomHeader title="Account Profile" showBack onBackPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       <View style={styles.content}>
         <View style={styles.card}>
           <Text style={styles.name}>{user?.name ?? 'User'}</Text>

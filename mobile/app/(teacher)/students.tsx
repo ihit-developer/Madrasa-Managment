@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from "react";
 import {
   Alert,
   FlatList,
@@ -7,75 +7,92 @@ import {
   Text,
   TouchableOpacity,
   View,
-} from 'react-native';
-import { router } from 'expo-router';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckSquare, Eye, Pencil, Search, Square, Trash2, UserPlus, UsersRound } from 'lucide-react-native';
-import { ScreenContainer } from '@/components/common/ScreenContainer';
-import { CustomHeader } from '@/components/navigation/CustomHeader';
-import { LoadingIndicator } from '@/components/common/LoadingIndicator';
-import { EmptyState } from '@/components/common/EmptyState';
-import { ErrorMessage } from '@/components/common/ErrorMessage';
-import { StatusBadge } from '@/components/common/StatusBadge';
-import { CustomInput } from '@/components/forms/CustomInput';
-import { studentManagementApi, StudentRecord } from '@/services/studentManagementApi';
-import { ApiError } from '@/services/api';
-import { colors } from '@/constants/colors';
-import { radius, spacing } from '@/constants/spacing';
-import { typography } from '@/constants/typography';
-import { shadows } from '@/theme';
+} from "react-native";
+import { router } from "expo-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  CheckSquare,
+  Eye,
+  Pencil,
+  Search,
+  Square,
+  Trash2,
+  UserPlus,
+} from "lucide-react-native";
+import { ScreenContainer } from "@/components/common/ScreenContainer";
+import { CustomHeader } from "@/components/navigation/CustomHeader";
+import { LoadingIndicator } from "@/components/common/LoadingIndicator";
+import { EmptyState } from "@/components/common/EmptyState";
+import { ErrorMessage } from "@/components/common/ErrorMessage";
+import { StatusBadge } from "@/components/common/StatusBadge";
+import { CustomInput } from "@/components/forms/CustomInput";
+import {
+  studentManagementApi,
+  StudentRecord,
+} from "@/services/studentManagementApi";
+import { ApiError } from "@/services/api";
+import { colors } from "@/constants/colors";
+import { radius, spacing } from "@/constants/spacing";
+import { typography } from "@/constants/typography";
+import { shadows } from "@/theme";
 
 export default function TeacherStudentsScreen() {
   const queryClient = useQueryClient();
-  const [search, setSearch] = useState('');
-  const [program, setProgram] = useState<'all' | 'hifz' | 'nazra' | 'qaida' | 'other'>('all');
+  const [search, setSearch] = useState("");
+  const [program, setProgram] = useState<
+    "all" | "hifz" | "nazra" | "qaida" | "other"
+  >("all");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const { data, isLoading, error, refetch, isRefetching } = useQuery({
-    queryKey: ['teacher', 'students'],
+    queryKey: ["teacher", "students"],
     queryFn: () => studentManagementApi.list(),
   });
 
   const invalidateAll = () => {
-    void queryClient.invalidateQueries({ queryKey: ['teacher', 'students'] });
-    void queryClient.invalidateQueries({ queryKey: ['teacher', 'overview'] });
-    void queryClient.invalidateQueries({ queryKey: ['teacher', 'reports', 'overview'] });
-    void queryClient.invalidateQueries({ queryKey: ['teacher', 'fee-reminders', 'dashboard'] });
+    void queryClient.invalidateQueries({ queryKey: ["teacher", "students"] });
+    void queryClient.invalidateQueries({ queryKey: ["teacher", "overview"] });
+    void queryClient.invalidateQueries({
+      queryKey: ["teacher", "reports", "overview"],
+    });
+    void queryClient.invalidateQueries({
+      queryKey: ["teacher", "fee-reminders", "dashboard"],
+    });
   };
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => studentManagementApi.remove(id),
     onSuccess: (res, id) => {
-      setFeedback(res.message || 'Student deleted.');
+      setFeedback(res.message || "Student deleted.");
       setErrorMsg(null);
       setSelectedIds((prev) => prev.filter((item) => item !== id));
       invalidateAll();
     },
-    onError: (err) => {
-      setErrorMsg((err as ApiError).message || 'Failed to delete student.');
-    },
+    onError: (err) =>
+      setErrorMsg((err as ApiError).message || "Failed to delete student."),
   });
 
   const bulkDeleteMutation = useMutation({
     mutationFn: (ids: string[]) => studentManagementApi.bulkRemove(ids),
     onSuccess: (res) => {
-      setFeedback(res.message || 'Selected students deleted.');
+      setFeedback(res.message || "Selected students deleted.");
       setErrorMsg(null);
       setSelectedIds([]);
       invalidateAll();
     },
-    onError: (err) => {
-      setErrorMsg((err as ApiError).message || 'Failed to delete selected students.');
-    },
+    onError: (err) =>
+      setErrorMsg(
+        (err as ApiError).message || "Failed to delete selected students.",
+      ),
   });
 
   const filtered = useMemo(() => {
     const list = data?.data.students ?? [];
     const q = search.trim().toLowerCase();
     return list.filter((s) => {
-      const matchProg = program === 'all' || s.academicProgram === program;
+      const matchProg = program === "all" || s.academicProgram === program;
       const matchSearch =
         !q ||
         s.fullName.toLowerCase().includes(q) ||
@@ -95,56 +112,62 @@ export default function TeacherStudentsScreen() {
   const allVisibleSelected =
     filtered.length > 0 && filtered.every((s) => selectedIds.includes(s._id));
   const totalStudents = data?.data.students.length ?? 0;
-  const activeStudents = data?.data.students.filter((student) => student.status === 'active').length ?? 0;
+  const activeStudents =
+    data?.data.students.filter((s) => s.status === "active").length ?? 0;
 
   const toggleSelectAll = () => {
-    if (allVisibleSelected) {
-      setSelectedIds([]);
-    } else {
-      setSelectedIds(filtered.map((s) => s._id));
-    }
+    setSelectedIds(allVisibleSelected ? [] : filtered.map((s) => s._id));
   };
 
   const confirmDelete = (student: StudentRecord) => {
-    if (Platform.OS === 'web') {
+    if (Platform.OS === "web") {
       const ok =
-        typeof window !== 'undefined' &&
-        window.confirm(`Delete ${student.fullName} (${student.admissionNumber})?`);
+        typeof window !== "undefined" &&
+        window.confirm(
+          `Delete ${student.fullName} (${student.admissionNumber})?`,
+        );
       if (ok) deleteMutation.mutate(student._id);
       return;
     }
     Alert.alert(
-      'Delete Student',
+      "Delete Student",
       `Are you sure you want to delete ${student.fullName} (${student.admissionNumber})?`,
       [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Delete', style: 'destructive', onPress: () => deleteMutation.mutate(student._id) },
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: () => deleteMutation.mutate(student._id),
+        },
       ],
     );
   };
 
   const confirmBulkDelete = () => {
     if (selectedIds.length === 0) return;
-    if (Platform.OS === 'web') {
+    if (Platform.OS === "web") {
       const ok =
-        typeof window !== 'undefined' &&
+        typeof window !== "undefined" &&
         window.confirm(`Delete ${selectedIds.length} selected student(s)?`);
       if (ok) bulkDeleteMutation.mutate(selectedIds);
       return;
     }
     Alert.alert(
-      'Delete Selected Students',
+      "Delete Selected Students",
       `Are you sure you want to delete ${selectedIds.length} selected student(s)?`,
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: "Cancel", style: "cancel" },
         {
           text: `Delete (${selectedIds.length})`,
-          style: 'destructive',
+          style: "destructive",
           onPress: () => bulkDeleteMutation.mutate(selectedIds),
         },
       ],
     );
   };
+
+  const openStudent = (id: string) =>
+    router.push(`/(teacher)/student-detail?id=${id}` as never);
 
   return (
     <ScreenContainer padded={false}>
@@ -152,47 +175,39 @@ export default function TeacherStudentsScreen() {
         title="Student Directory"
         subtitle="Manage your students"
         showBack
-        onBackPress={() => router.back()}
+        onBackPress={() =>
+          router.canGoBack() ? router.back() : router.replace("/")
+        }
       />
 
-      <View style={styles.summary}>
-        <View style={styles.summaryIcon}>
-          <UsersRound size={21} color={colors.primaryDark} strokeWidth={2} />
+      <View style={styles.top}>
+        <View style={styles.stats}>
+          {[
+            { label: "Total students", value: totalStudents },
+            { label: "Active", value: activeStudents },
+            { label: "Not active", value: totalStudents - activeStudents },
+          ].map((stat) => (
+            <View key={stat.label} style={styles.stat}>
+              <Text style={styles.statNumber}>{stat.value}</Text>
+              <Text style={styles.meta}>{stat.label}</Text>
+            </View>
+          ))}
         </View>
-        <View style={styles.summaryCopy}>
-          <Text style={styles.summaryTitle}>Student overview</Text>
-          <Text style={styles.summaryHint}>Your student records at a glance</Text>
-        </View>
-        <View style={styles.summaryNumbers}>
-          <Text style={styles.summaryCount}>{totalStudents}</Text>
-          <Text style={styles.summaryCaption}>total</Text>
-        </View>
-        <View style={styles.summaryDivider} />
-        <View style={styles.summaryNumbers}>
-          <Text style={[styles.summaryCount, styles.activeCount]}>{activeStudents}</Text>
-          <Text style={styles.summaryCaption}>active</Text>
-        </View>
-      </View>
-
-      <View style={styles.filters}>
         <TouchableOpacity
           style={styles.addBtn}
           activeOpacity={0.85}
-          onPress={() => router.push('/(teacher)/add-student' as never)}
+          onPress={() => router.push("/(teacher)/add-student" as never)}
         >
-          <UserPlus size={18} color={colors.textInverse} strokeWidth={2.2} />
-          <Text style={styles.addBtnText}>Add New Student</Text>
+          <UserPlus size={20} color={colors.textInverse} />
+          <Text style={styles.addText}>Add New Student</Text>
         </TouchableOpacity>
+
         {feedback ? <Text style={styles.success}>{feedback}</Text> : null}
-        {errorMsg ? (
-          <View style={{ marginBottom: spacing.sm }}>
-            <ErrorMessage message={errorMsg} />
-          </View>
-        ) : null}
+        {errorMsg ? <ErrorMessage message={errorMsg} /> : null}
 
         <View style={styles.searchWrap}>
           <Search size={18} color={colors.textSecondary} />
-          <View style={styles.searchInputContainer}>
+          <View style={styles.searchBox}>
             <CustomInput
               placeholder="Search name, admission number, or phone"
               value={search}
@@ -202,44 +217,48 @@ export default function TeacherStudentsScreen() {
           </View>
         </View>
 
-        <View style={styles.chipRow}>
-          {(['all', 'hifz', 'nazra', 'qaida', 'other'] as const).map((tab) => (
+        <View style={styles.tabs}>
+          {(["all", "hifz", "nazra", "qaida", "other"] as const).map((tab) => (
             <TouchableOpacity
               key={tab}
               onPress={() => setProgram(tab)}
-              style={[styles.chip, program === tab && styles.chipActive]}
+              style={[styles.tab, program === tab && styles.tabActive]}
             >
-              <Text style={[styles.chipText, program === tab && styles.chipTextActive]}>
-                {tab.toUpperCase()}
+              <Text
+                style={[
+                  styles.tabText,
+                  program === tab && styles.tabTextActive,
+                ]}
+              >
+                {tab.charAt(0).toUpperCase() + tab.slice(1)}
               </Text>
             </TouchableOpacity>
           ))}
         </View>
 
-        {/* Selection Toolbar */}
         {filtered.length > 0 ? (
           <View style={styles.selectBar}>
-            <TouchableOpacity style={styles.selectAllBtn} onPress={toggleSelectAll}>
+            <TouchableOpacity style={styles.inline} onPress={toggleSelectAll}>
               {allVisibleSelected ? (
                 <CheckSquare size={18} color={colors.primary} />
               ) : (
                 <Square size={18} color={colors.textSecondary} />
               )}
-              <Text style={styles.selectAllText}>
-                {allVisibleSelected ? 'Clear All' : 'Select All'}
+              <Text style={styles.selectText}>
+                {allVisibleSelected ? "Clear All" : "Select All"}
               </Text>
             </TouchableOpacity>
 
             {selectedIds.length > 0 ? (
               <TouchableOpacity
-                style={styles.bulkDeleteBtn}
+                style={styles.bulkBtn}
                 disabled={bulkDeleteMutation.isPending}
                 onPress={confirmBulkDelete}
               >
                 <Trash2 size={15} color={colors.textInverse} />
-                <Text style={styles.bulkDeleteText}>
+                <Text style={styles.bulkText}>
                   {bulkDeleteMutation.isPending
-                    ? 'Deleting...'
+                    ? "Deleting..."
                     : `Delete Selected (${selectedIds.length})`}
                 </Text>
               </TouchableOpacity>
@@ -276,7 +295,6 @@ export default function TeacherStudentsScreen() {
                 <View style={styles.cardMain}>
                   <TouchableOpacity
                     onPress={() => toggleSelect(item._id)}
-                    style={styles.checkbox}
                     hitSlop={8}
                   >
                     {isSelected ? (
@@ -287,54 +305,72 @@ export default function TeacherStudentsScreen() {
                   </TouchableOpacity>
 
                   <TouchableOpacity
-                    style={{ flex: 1 }}
+                    style={styles.identity}
                     activeOpacity={0.8}
-                    onPress={() => router.push(`/(teacher)/student-detail?id=${item._id}` as never)}
+                    onPress={() => openStudent(item._id)}
                   >
-                    <View style={styles.row}>
-                      <View style={{ flex: 1 }}>
-                        <Text style={styles.name}>{item.fullName}</Text>
-                        <Text style={styles.meta}>
-                          {item.admissionNumber} • S/O {item.fatherName}
-                        </Text>
-                      </View>
-                      <StatusBadge
-                        label={item.status}
-                        variant={item.status === 'active' ? 'success' : 'error'}
-                      />
+                    <View style={styles.avatar}>
+                      <Text style={styles.initial}>
+                        {item.fullName.charAt(0).toUpperCase()}
+                      </Text>
                     </View>
-                    <Text style={styles.meta}>
-                      Program: {item.academicProgram.toUpperCase()}
-                      {item.classSection ? ` • ${item.classSection}` : ''}
-                    </Text>
-                    <Text style={styles.meta}>Guardian: {item.guardianDetails.phone}</Text>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.name}>{item.fullName}</Text>
+                      <Text style={styles.meta}>
+                        Admission no. {item.admissionNumber}
+                      </Text>
+                    </View>
                   </TouchableOpacity>
+
+                  <StatusBadge
+                    label={item.status}
+                    variant={item.status === "active" ? "success" : "error"}
+                  />
                 </View>
 
-                <View style={styles.actionsRow}>
+                <View style={styles.details}>
+                  {[
+                    { label: "Father", value: item.fatherName },
+                    {
+                      label: "Class",
+                      value: `${item.academicProgram.toUpperCase()}${item.classSection ? `, ${item.classSection}` : ""}`,
+                    },
+                    {
+                      label: "Guardian phone",
+                      value: item.guardianDetails.phone,
+                    },
+                  ].map((row) => (
+                    <View key={row.label} style={styles.detailRow}>
+                      <Text style={styles.detailLabel}>{row.label}</Text>
+                      <Text style={styles.value}>{row.value}</Text>
+                    </View>
+                  ))}
+                </View>
+
+                <View style={styles.actions}>
                   <TouchableOpacity
-                    style={styles.actionBtn}
-                    onPress={() => router.push(`/(teacher)/student-detail?id=${item._id}` as never)}
+                    style={styles.action}
+                    onPress={() => openStudent(item._id)}
                   >
-                    <Eye size={15} color={colors.primaryDark} />
+                    <Eye size={16} color={colors.primaryDark} />
                     <Text style={styles.actionText}>View</Text>
                   </TouchableOpacity>
-
                   <TouchableOpacity
-                    style={styles.actionBtn}
-                    onPress={() => router.push(`/(teacher)/student-detail?id=${item._id}` as never)}
+                    style={styles.action}
+                    onPress={() => openStudent(item._id)}
                   >
-                    <Pencil size={15} color={colors.primary} />
+                    <Pencil size={16} color={colors.primaryDark} />
                     <Text style={styles.actionText}>Edit</Text>
                   </TouchableOpacity>
-
                   <TouchableOpacity
-                    style={[styles.actionBtn, styles.deleteBtn]}
+                    style={styles.action}
                     disabled={deleteMutation.isPending}
                     onPress={() => confirmDelete(item)}
                   >
-                    <Trash2 size={15} color={colors.error} />
-                    <Text style={[styles.actionText, { color: colors.error }]}>Delete</Text>
+                    <Trash2 size={16} color={colors.error} />
+                    <Text style={[styles.actionText, { color: colors.error }]}>
+                      Delete
+                    </Text>
                   </TouchableOpacity>
                 </View>
               </View>
@@ -346,173 +382,152 @@ export default function TeacherStudentsScreen() {
   );
 }
 
+const surface = {
+  backgroundColor: colors.surface,
+  borderRadius: radius.lg,
+  borderWidth: 1,
+  borderColor: colors.border,
+} as const;
+
+const inline = {
+  flexDirection: "row",
+  alignItems: "center",
+  gap: spacing.sm,
+} as const;
+
 const styles = StyleSheet.create({
-  summary: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginHorizontal: spacing.lg,
-    marginTop: spacing.md,
-    padding: spacing.md,
-    borderRadius: radius.xl,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    ...shadows.sm,
-  },
-  summaryIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: radius.lg,
-    backgroundColor: colors.primaryLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: spacing.sm,
-  },
-  summaryCopy: { flex: 1, minWidth: 70 },
-  summaryTitle: { ...typography.bodySmall, color: colors.textPrimary, fontWeight: '700' },
-  summaryHint: { ...typography.caption, color: colors.textSecondary, marginTop: 2 },
-  summaryNumbers: { minWidth: 34, alignItems: 'center' },
-  summaryCount: { ...typography.h3, color: colors.textPrimary },
-  activeCount: { color: colors.success },
-  summaryCaption: { ...typography.caption, color: colors.textSecondary, fontSize: 10 },
-  summaryDivider: { width: 1, height: 30, backgroundColor: colors.border, marginHorizontal: spacing.sm },
-  searchWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  inline,
+  pad: { padding: spacing.lg },
+  top: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
     gap: spacing.sm,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    paddingLeft: spacing.md,
-    marginBottom: spacing.md,
   },
-  searchInputContainer: { flex: 1, minWidth: 0 },
-  searchInput: {
-    width: '100%',
-    marginBottom: 0,
-    borderWidth: 0,
-    backgroundColor: 'transparent',
-    paddingLeft: 0,
-    color: colors.textPrimary,
-  },
+  stats: { ...surface, flexDirection: "row" },
+  stat: { flex: 1, alignItems: "center", paddingVertical: spacing.md },
+  statNumber: { ...typography.h2, color: colors.primaryDark },
   addBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-    backgroundColor: colors.primary,
-    paddingVertical: 14,
-    borderRadius: radius.xl,
-    marginBottom: spacing.md,
-    ...shadows.sm,
+    ...inline,
+    justifyContent: "center",
+    backgroundColor: colors.primaryDark,
+    height: 50,
+    borderRadius: radius.md,
   },
-  addBtnText: {
-    ...typography.button,
-    color: colors.textInverse,
-  },
-  filters: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: 0 },
+  addText: { ...typography.button, color: colors.textInverse },
   success: {
     ...typography.bodySmall,
     color: colors.success,
-    fontWeight: '600',
-    marginBottom: spacing.xs,
+    fontWeight: "600",
   },
-  chipRow: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.sm },
-  chip: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: 6,
-    borderRadius: radius.full,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { ...typography.caption, color: colors.textSecondary },
-  chipTextActive: { color: colors.textInverse },
-  selectBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: spacing.sm,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.md,
-    backgroundColor: '#F1F5F2',
-  },
-  selectAllBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  selectAllText: {
-    ...typography.bodySmall,
-    fontWeight: '600',
+  searchWrap: { ...surface, ...inline, paddingLeft: spacing.md },
+  searchBox: { flex: 1, minWidth: 0 },
+  searchInput: {
+    width: "100%",
+    marginBottom: 0,
+    borderWidth: 0,
+    backgroundColor: "transparent",
+    paddingLeft: 0,
     color: colors.textPrimary,
   },
-  bulkDeleteBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
+  tabs: {
+    flexDirection: "row",
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  tab: {
+    flex: 1,
+    alignItems: "center",
+    paddingVertical: 10,
+    borderBottomWidth: 3,
+    borderBottomColor: "transparent",
+  },
+  tabActive: { borderBottomColor: colors.primaryDark },
+  tabText: {
+    ...typography.bodySmall,
+    color: colors.textSecondary,
+    fontWeight: "600",
+  },
+  tabTextActive: { color: colors.primaryDark, fontWeight: "800" },
+  selectBar: { ...inline, justifyContent: "space-between", minHeight: 36 },
+  selectText: {
+    ...typography.bodySmall,
+    fontWeight: "600",
+    color: colors.textSecondary,
+  },
+  bulkBtn: {
+    ...inline,
     backgroundColor: colors.error,
     paddingHorizontal: spacing.md,
-    paddingVertical: 7,
-    borderRadius: radius.md,
+    paddingVertical: 8,
+    borderRadius: radius.full,
   },
-  bulkDeleteText: {
+  bulkText: {
     ...typography.caption,
-    fontWeight: '700',
+    fontWeight: "700",
     color: colors.textInverse,
   },
-  pad: { padding: spacing.lg },
-  list: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.md, paddingBottom: spacing['3xl'] },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.xl,
+  list: {
     padding: spacing.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    ...shadows.sm,
+    paddingTop: spacing.sm,
+    gap: spacing.md,
+    paddingBottom: spacing["3xl"],
   },
+  card: { ...surface, ...shadows.sm },
   cardSelected: {
     borderColor: colors.primary,
+    borderWidth: 2,
     backgroundColor: colors.primaryLight,
   },
   cardMain: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
+    flexDirection: "row",
+    alignItems: "flex-start",
     gap: spacing.sm,
+    padding: spacing.md,
   },
-  checkbox: {
-    marginTop: 2,
+  identity: { flex: 1, flexDirection: "row", gap: spacing.md },
+  avatar: {
+    width: 44,
+    height: 50,
+    borderTopLeftRadius: 22,
+    borderTopRightRadius: 22,
+    borderBottomLeftRadius: 6,
+    borderBottomRightRadius: 6,
+    backgroundColor: colors.primaryDark,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: spacing.sm },
-  name: { ...typography.h3, color: colors.textPrimary },
-  meta: { ...typography.bodySmall, color: colors.textSecondary, marginTop: 2 },
-  actionsRow: {
-    flexDirection: 'row',
+  initial: { ...typography.h3, color: colors.textInverse },
+  name: { ...typography.body, fontWeight: "800", color: colors.textPrimary },
+  meta: { ...typography.caption, color: colors.textSecondary, marginTop: 2 },
+  details: {
+    marginHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
     gap: spacing.sm,
-    marginTop: spacing.md,
-    paddingTop: spacing.sm,
     borderTopWidth: 1,
     borderTopColor: colors.border,
   },
-  actionBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 10,
-    borderRadius: radius.md,
-    backgroundColor: colors.primaryLight,
+  detailRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    gap: spacing.md,
   },
-  deleteBtn: {
-    backgroundColor: colors.errorLight,
+  detailLabel: { ...typography.bodySmall, color: colors.textSecondary },
+  value: {
+    ...typography.bodySmall,
+    fontWeight: "700",
+    color: colors.textPrimary,
+    flexShrink: 1,
+    textAlign: "right",
   },
+  actions: {
+    flexDirection: "row",
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  action: { ...inline, flex: 1, justifyContent: "center", paddingVertical: 13 },
   actionText: {
-    ...typography.caption,
-    fontWeight: '600',
+    ...typography.bodySmall,
+    fontWeight: "700",
     color: colors.primaryDark,
   },
 });

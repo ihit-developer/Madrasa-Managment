@@ -39,7 +39,7 @@ export default function ForgotPasswordScreen() {
 
   return (
     <ScreenContainer padded={false}>
-      <CustomHeader title="Forgot Password" showBack onBackPress={() => router.back()} />
+      <CustomHeader title="Forgot Password" showBack onBackPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       <View style={styles.content}>
         <Text style={styles.desc}>
           Enter your registered email address. If an active account exists, you will receive a

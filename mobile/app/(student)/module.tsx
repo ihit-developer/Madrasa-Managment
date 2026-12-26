@@ -181,7 +181,7 @@ export default function StudentModuleScreen() {
 
   return (
     <ScreenContainer padded={false}>
-      <CustomHeader title={title} subtitle="Student portal · read-only records" showBack onBackPress={() => router.back()} />
+      <CustomHeader title={title} subtitle="Student portal · read-only records" showBack onBackPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       {query.isLoading ? <LoadingIndicator message={`Loading ${title.toLowerCase()}...`} />
         : query.error ? <View style={styles.content}><ErrorMessage message={`Could not load ${title.toLowerCase()}. Pull down to retry.`} /></View>
           : <ScrollView

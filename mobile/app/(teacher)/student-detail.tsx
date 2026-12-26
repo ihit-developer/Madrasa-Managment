@@ -1,15 +1,15 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import {
   Alert,
   Modal,
   Platform,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { detailStyles as styles } from '@/styles/studentStyles';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { X } from 'lucide-react-native';
@@ -160,7 +160,7 @@ export default function StudentDetailScreen() {
 
   return (
     <ScreenContainer padded={false}>
-      <CustomHeader title="Student Profile" showBack onBackPress={() => router.back()} />
+      <CustomHeader title="Student Profile" showBack onBackPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       {isLoading ? (
         <LoadingIndicator message="Loading student profile..." />
       ) : error || !student ? (
@@ -331,75 +331,3 @@ export default function StudentDetailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  pad: { padding: spacing.lg },
-  content: { padding: spacing.lg, gap: spacing.lg, paddingBottom: spacing['3xl'] },
-  feedbackBox: {
-    backgroundColor: colors.primaryLight,
-    borderRadius: radius.md,
-    padding: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.primary,
-  },
-  feedbackText: { ...typography.bodySmall, color: colors.primaryDark, fontWeight: '600' },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    padding: spacing.xl,
-    borderWidth: 1,
-    borderColor: colors.border,
-    ...shadows.sm,
-  },
-  row: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: spacing.xs,
-  },
-  name: { ...typography.h2, color: colors.textPrimary, flex: 1, marginRight: spacing.sm },
-  sectionTitle: { ...typography.h3, color: colors.textPrimary, marginBottom: spacing.xs },
-  meta: { ...typography.bodySmall, color: colors.textSecondary, marginTop: spacing.xs },
-  actions: { gap: spacing.md },
-  deleteBtn: { borderColor: colors.error },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'center',
-    padding: spacing.lg,
-  },
-  modalBackdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
-  modalCard: {
-    maxHeight: '85%',
-    backgroundColor: colors.surface,
-    borderRadius: radius.xl,
-    padding: spacing.xl,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: spacing.md,
-  },
-  modalTitle: { ...typography.h3, color: colors.textPrimary },
-  label: {
-    ...typography.bodySmall,
-    fontWeight: '600',
-    color: colors.textPrimary,
-    marginBottom: spacing.xs,
-  },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.md },
-  chip: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: 6,
-    borderRadius: radius.full,
-    backgroundColor: colors.background,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { ...typography.caption, color: colors.textSecondary, fontWeight: '600' },
-  chipTextActive: { color: colors.textInverse },
-  modalActions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },
-});

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { router } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Megaphone } from 'lucide-react-native';
 import { ScreenContainer } from '@/components/common/ScreenContainer';
 import { CustomHeader } from '@/components/navigation/CustomHeader';
 import { LoadingIndicator } from '@/components/common/LoadingIndicator';
@@ -60,11 +61,18 @@ export default function TeacherAnnouncementsScreen() {
 
   return (
     <ScreenContainer padded={false}>
-      <CustomHeader title="Announcements" subtitle="Publish updates for your students" showBack onBackPress={() => router.back()} />
+      <CustomHeader title="Announcements" subtitle="Publish updates for your students" showBack onBackPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
 
       <View style={styles.formCard}>
-        <Text style={styles.formTitle}>Create an announcement</Text>
-        <Text style={styles.formHint}>Published updates appear in student accounts automatically.</Text>
+        <View style={styles.formHeading}>
+          <View style={styles.formIcon}>
+            <Megaphone size={20} color={colors.primaryDark} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.formTitle}>Create an announcement</Text>
+            <Text style={styles.formHint}>Published updates appear in student accounts automatically.</Text>
+          </View>
+        </View>
         {formError ? <ErrorMessage message={formError} /> : null}
         {message ? <Text style={styles.success}>{message}</Text> : null}
 
@@ -85,7 +93,7 @@ export default function TeacherAnnouncementsScreen() {
               style={[styles.chip, priority === p && styles.chipActive]}
             >
               <Text style={[styles.chipText, priority === p && styles.chipTextActive]}>
-                {p.toUpperCase()}
+                {p.charAt(0).toUpperCase() + p.slice(1)}
               </Text>
             </TouchableOpacity>
           ))}
@@ -116,9 +124,15 @@ export default function TeacherAnnouncementsScreen() {
             />
           }
           renderItem={({ item }) => (
-            <View style={styles.card}>
+            <View
+              style={[
+                styles.card,
+                item.priority === 'urgent' && { borderLeftColor: colors.error },
+                item.priority === 'important' && { borderLeftColor: colors.warning },
+              ]}
+            >
               <View style={styles.row}>
-          <Text style={styles.name}>{item.title}</Text>
+                <Text style={styles.name}>{item.title}</Text>
                 <StatusBadge
                   label={item.priority}
                   variant={item.priority === 'urgent' ? 'error' : item.priority === 'important' ? 'warning' : 'neutral'}
@@ -136,44 +150,62 @@ export default function TeacherAnnouncementsScreen() {
   );
 }
 
+const surface = {
+  backgroundColor: colors.surface,
+  borderRadius: radius.lg,
+  borderWidth: StyleSheet.hairlineWidth,
+  borderColor: colors.border,
+  ...shadows.sm,
+} as const;
+
 const styles = StyleSheet.create({
   formCard: {
+    ...surface,
     margin: spacing.lg,
     marginBottom: 0,
-    backgroundColor: colors.surface,
-    borderRadius: radius.xl,
     padding: spacing.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    ...shadows.sm,
+    borderTopWidth: 4,
+    borderTopColor: colors.primaryDark,
+  },
+  formHeading: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginBottom: spacing.md },
+  formIcon: {
+    width: 40,
+    height: 44,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    borderBottomLeftRadius: 5,
+    borderBottomRightRadius: 5,
+    backgroundColor: colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   formTitle: { ...typography.h3, color: colors.textPrimary },
-  formHint: { ...typography.caption, color: colors.textSecondary, marginTop: 3, marginBottom: spacing.md },
-  chipRow: { flexDirection: 'row', gap: spacing.xs, marginBottom: spacing.sm },
-  chip: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: 6,
-    borderRadius: radius.full,
+  formHint: { ...typography.caption, color: colors.textSecondary, marginTop: 3 },
+  chipRow: {
+    flexDirection: 'row',
+    gap: 4,
+    padding: 4,
+    marginBottom: spacing.md,
+    borderRadius: radius.md,
     backgroundColor: colors.background,
-    borderWidth: 1,
-    borderColor: colors.border,
   },
-  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { ...typography.caption, color: colors.textSecondary, fontWeight: '600' },
+  chip: { flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: radius.md },
+  chipActive: { backgroundColor: colors.primaryDark },
+  chipText: { ...typography.caption, color: colors.textSecondary, fontWeight: '700' },
   chipTextActive: { color: colors.textInverse },
-  success: { ...typography.bodySmall, color: colors.success, fontWeight: '600', marginBottom: spacing.xs },
+  success: { ...typography.bodySmall, color: colors.success, fontWeight: '600', marginBottom: spacing.sm },
   pad: { padding: spacing.lg },
   list: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing['3xl'] },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.xl,
-    padding: spacing.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    ...shadows.sm,
+  card: { ...surface, padding: spacing.lg, borderLeftWidth: 4, borderLeftColor: colors.primary },
+  row: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  name: { ...typography.h3, color: colors.textPrimary, flex: 1 },
+  desc: { ...typography.bodySmall, color: colors.textPrimary, marginTop: spacing.sm, lineHeight: 21 },
+  meta: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    marginTop: spacing.md,
+    paddingTop: spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
   },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: spacing.sm },
-  name: { ...typography.h3, color: colors.textPrimary, flex: 1, marginRight: spacing.sm },
-  desc: { ...typography.bodySmall, color: colors.textPrimary, marginTop: spacing.xs },
-  meta: { ...typography.caption, color: colors.textSecondary, marginTop: spacing.xs },
 });

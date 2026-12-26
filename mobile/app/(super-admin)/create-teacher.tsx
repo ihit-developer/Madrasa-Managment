@@ -7,6 +7,7 @@ import { CustomHeader } from '@/components/navigation/CustomHeader';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { CustomInput } from '@/components/forms/CustomInput';
 import { CustomButton } from '@/components/forms/CustomButton';
+import { PasswordStrengthMeter } from '@/components/forms/PasswordStrengthMeter';
 import { superAdminApi } from '@/services/superAdminApi';
 import { ApiError } from '@/services/api';
 import { colors } from '@/constants/colors';
@@ -19,10 +20,28 @@ export default function CreateTeacherScreen() {
   const queryClient = useQueryClient();
   const [name, setName] = useState('');
   const [username, setUsername] = useState('');
+  const [usernameTouched, setUsernameTouched] = useState(false);
   const [email, setEmail] = useState('');
+  const [emailTouched, setEmailTouched] = useState(false);
   const [phone, setPhone] = useState('');
-  const [password, setPassword] = useState('');
+  const [password, setPassword] = useState('Pakistan@123');
   const [error, setError] = useState<string | null>(null);
+
+  const handleNameChange = (val: string) => {
+    setName(val);
+    const cleaned = val
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, '');
+    const slugDot = cleaned.replace(/\s+/g, '.');
+    const slugFlat = cleaned.replace(/\s+/g, '');
+    if (!usernameTouched) {
+      setUsername(slugDot);
+    }
+    if (!emailTouched) {
+      setEmail(slugFlat ? `${slugFlat}@gmail.com` : '');
+    }
+  };
 
   const createMutation = useMutation({
     mutationFn: superAdminApi.createTeacher,
@@ -64,11 +83,31 @@ export default function CreateTeacherScreen() {
           <Text style={styles.title}>New teacher profile</Text>
           <Text style={styles.helper}>Create login details and contact information.</Text>
           {error ? <ErrorMessage message={error} /> : null}
-          <CustomInput label="Full name *" placeholder="e.g. Qari Muhammad Ali" value={name} onChangeText={setName} />
-          <CustomInput label="Username *" placeholder="e.g. qari.ali" autoCapitalize="none" value={username} onChangeText={setUsername} />
-          <CustomInput label="Email" placeholder="teacher@madrasa.org" autoCapitalize="none" keyboardType="email-address" value={email} onChangeText={setEmail} />
+          <CustomInput label="Full name *" placeholder="e.g. Qari Muhammad Ali" value={name} onChangeText={handleNameChange} />
+          <CustomInput
+            label="Username *"
+            placeholder="e.g. qari.ali"
+            autoCapitalize="none"
+            value={username}
+            onChangeText={(val) => {
+              setUsernameTouched(true);
+              setUsername(val);
+            }}
+          />
+          <CustomInput
+            label="Email"
+            placeholder="teacher@gmail.com"
+            autoCapitalize="none"
+            keyboardType="email-address"
+            value={email}
+            onChangeText={(val) => {
+              setEmailTouched(true);
+              setEmail(val);
+            }}
+          />
           <CustomInput label="Phone number" placeholder="+92 300 0000000" keyboardType="phone-pad" value={phone} onChangeText={setPhone} />
           <CustomInput label="Temporary password *" placeholder="Minimum 8 characters" secureTextEntry value={password} onChangeText={setPassword} />
+          <PasswordStrengthMeter password={password} />
           <CustomButton title="Create teacher account" loading={createMutation.isPending} onPress={handleSubmit} style={styles.submitBtn} />
         </View>
       </View>

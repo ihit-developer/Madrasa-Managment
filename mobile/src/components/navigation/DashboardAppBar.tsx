@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { router } from 'expo-router';
-import { Bell, Menu } from 'lucide-react-native';
+import { Bell, LogOut, Menu } from 'lucide-react-native';
 import { colors } from '@/constants/colors';
 import { radius, spacing } from '@/constants/spacing';
 import { typography } from '@/constants/typography';
@@ -14,7 +14,13 @@ export interface DashboardAppBarProps {
 
 export const DashboardAppBar: React.FC<DashboardAppBarProps> = ({ title, onMenuPress }) => {
   const user = useAuthStore((s) => s.user);
+  const logout = useAuthStore((s) => s.logout);
   const initial = (user?.name ?? 'U').charAt(0).toUpperCase();
+
+  const handleQuickSignOut = async () => {
+    await logout();
+    router.replace('/(auth)/login');
+  };
 
   return (
     <View style={styles.bar}>
@@ -47,6 +53,15 @@ export const DashboardAppBar: React.FC<DashboardAppBarProps> = ({ title, onMenuP
           hitSlop={8}
         >
           <Text style={styles.avatarText}>{initial}</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          onPress={() => void handleQuickSignOut()}
+          style={[styles.iconBtn, { backgroundColor: '#FEF2F2', borderColor: '#FECACA' }]}
+          activeOpacity={0.75}
+          hitSlop={8}
+          accessibilityLabel="Quick Sign Out"
+        >
+          <LogOut size={17} color={colors.error} />
         </TouchableOpacity>
       </View>
     </View>

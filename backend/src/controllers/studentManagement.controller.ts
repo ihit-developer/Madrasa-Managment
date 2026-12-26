@@ -43,7 +43,9 @@ const generateAdmissionNumber = (): string => {
 
 const getTeacherStudentScope = (req: Request): Record<string, unknown> => {
   const scope: Record<string, unknown> = {};
-  if (req.user?.madrasaId) {
+  if (req.user?.role === 'teacher' && req.user?._id) {
+    scope.createdBy = req.user._id;
+  } else if (req.user?.madrasaId) {
     scope.madrasaId = req.user.madrasaId;
   } else if (req.user?._id) {
     scope.createdBy = req.user._id;

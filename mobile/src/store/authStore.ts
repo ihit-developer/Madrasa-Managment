@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { api, setSessionExpiredHandler } from '@/services/api';
+import { queryClient } from '@/services/queryClient';
 import { AuthResponse, AuthUser } from '@/types/auth';
 import { tokenStorage } from '@/utils/tokenStorage';
 
@@ -22,6 +23,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   sessionExpired: false,
 
   login: async (identifier, password) => {
+    queryClient.clear();
     const response = await api.post<AuthResponse>('/auth/login', { identifier, password });
     const { user, accessToken, refreshToken } = response.data;
     await tokenStorage.setTokens(accessToken, refreshToken);
@@ -36,6 +38,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     } catch {
       // Clear local session even if backend logout fails
     } finally {
+      queryClient.clear();
       await tokenStorage.clearTokens();
       set({ user: null, isAuthenticated: false, sessionExpired: false });
     }

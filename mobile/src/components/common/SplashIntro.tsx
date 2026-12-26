@@ -51,7 +51,7 @@ export const SplashIntro: React.FC = () => {
         <View style={styles.logoRing}>
           <MadrasaLogo size={96} />
         </View>
-        <Text style={styles.appName}>Noor-ul-Ilm</Text>
+        <Text style={styles.appName}>Noor-ul-Islam</Text>
         <Text style={styles.subtitle}>Smart Madrasa Management</Text>
       </Animated.View>
     </Animated.View>

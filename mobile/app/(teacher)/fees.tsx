@@ -1,32 +1,38 @@
-import React, { useEffect, useState } from 'react';
-import { RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native';
-import { router } from 'expo-router';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarDays, CheckCircle2, Wallet } from 'lucide-react-native';
-import { ScreenContainer } from '@/components/common/ScreenContainer';
-import { CustomHeader } from '@/components/navigation/CustomHeader';
-import { ErrorMessage } from '@/components/common/ErrorMessage';
-import { CustomButton } from '@/components/forms/CustomButton';
-import { feeApi } from '@/services/feeApi';
-import { ApiError } from '@/services/api';
-import { colors } from '@/constants/colors';
-import { radius, spacing } from '@/constants/spacing';
-import { typography } from '@/constants/typography';
-import { shadows } from '@/theme';
+import { useEffect, useState } from "react";
+import {
+  RefreshControl,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import { router } from "expo-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { CalendarDays, CheckCircle2, Wallet } from "lucide-react-native";
+import { ScreenContainer } from "@/components/common/ScreenContainer";
+import { CustomHeader } from "@/components/navigation/CustomHeader";
+import { ErrorMessage } from "@/components/common/ErrorMessage";
+import { CustomButton } from "@/components/forms/CustomButton";
+import { feeApi } from "@/services/feeApi";
+import { ApiError } from "@/services/api";
+import { colors } from "@/constants/colors";
+import { radius, spacing } from "@/constants/spacing";
+import { typography } from "@/constants/typography";
+import { shadows } from "@/theme";
 
 const getCurrentPeriod = () => {
   const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 };
 
 export default function TeacherFeesScreen() {
   const queryClient = useQueryClient();
 
-  const [hifzFee, setHifzFee] = useState('0');
-  const [nazraFee, setNazraFee] = useState('0');
-  const [qaidaFee, setQaidaFee] = useState('0');
-  const [otherFee, setOtherFee] = useState('0');
-  const [dueDay, setDueDay] = useState('10');
+  const [hifzFee, setHifzFee] = useState("0");
+  const [nazraFee, setNazraFee] = useState("0");
+  const [qaidaFee, setQaidaFee] = useState("0");
+  const [otherFee, setOtherFee] = useState("0");
+  const [dueDay, setDueDay] = useState("10");
 
   const [billingPeriod, setBillingPeriod] = useState(getCurrentPeriod());
   const [isEditingRates, setIsEditingRates] = useState(false);
@@ -34,11 +40,11 @@ export default function TeacherFeesScreen() {
   const [formError, setFormError] = useState<string | null>(null);
 
   const ratesQuery = useQuery({
-    queryKey: ['teacher', 'fees', 'category-rates'],
+    queryKey: ["teacher", "fees", "category-rates"],
     queryFn: feeApi.getCategoryRates,
   });
 
-  useEffect(() => {
+  const resetRates = () => {
     const r = ratesQuery.data?.data.rates;
     if (r) {
       setHifzFee(String(r.hifz ?? 0));
@@ -49,17 +55,25 @@ export default function TeacherFeesScreen() {
     if (ratesQuery.data?.data.defaultDueDay) {
       setDueDay(String(ratesQuery.data.data.defaultDueDay));
     }
-  }, [ratesQuery.data]);
+  };
+
+  useEffect(resetRates, [ratesQuery.data]);
 
   const { data, isRefetching, refetch } = useQuery({
-    queryKey: ['teacher', 'fees', 'invoices'],
+    queryKey: ["teacher", "fees", "invoices"],
     queryFn: feeApi.listInvoices,
   });
 
   const invalidateFees = () => {
-    void queryClient.invalidateQueries({ queryKey: ['teacher', 'fees', 'invoices'] });
-    void queryClient.invalidateQueries({ queryKey: ['teacher', 'fees', 'category-rates'] });
-    void queryClient.invalidateQueries({ queryKey: ['teacher', 'reports', 'overview'] });
+    void queryClient.invalidateQueries({
+      queryKey: ["teacher", "fees", "invoices"],
+    });
+    void queryClient.invalidateQueries({
+      queryKey: ["teacher", "fees", "category-rates"],
+    });
+    void queryClient.invalidateQueries({
+      queryKey: ["teacher", "reports", "overview"],
+    });
   };
 
   const saveRatesMutation = useMutation({
@@ -70,7 +84,10 @@ export default function TeacherFeesScreen() {
       setIsEditingRates(false);
       invalidateFees();
     },
-    onError: (err) => setFormError((err as ApiError).message || 'Failed to save category fees.'),
+    onError: (err) =>
+      setFormError(
+        (err as ApiError).message || "Failed to save category fees.",
+      ),
   });
 
   const generateMutation = useMutation({
@@ -80,39 +97,61 @@ export default function TeacherFeesScreen() {
       setFormError(null);
       invalidateFees();
     },
-    onError: (err) => setFormError((err as ApiError).message || 'Failed to generate invoices.'),
+    onError: (err) =>
+      setFormError((err as ApiError).message || "Failed to generate invoices."),
   });
 
-  const handleSaveRates = () => {
+  const clearNotices = () => {
     setMessage(null);
     setFormError(null);
+  };
+
+  const handleSaveRates = () => {
+    clearNotices();
     const h = Number(hifzFee);
     const n = Number(nazraFee);
     const q = Number(qaidaFee);
     const o = Number(otherFee);
     const d = Number(dueDay);
     if ([h, n, q, o].some((v) => Number.isNaN(v) || v < 0)) {
-      setFormError('Category fee amounts must be valid non-negative numbers.');
+      setFormError("Category fee amounts must be valid non-negative numbers.");
       return;
     }
     if (Number.isNaN(d) || d < 1 || d > 28) {
-      setFormError('Due day must be between 1 and 28.');
+      setFormError("Due day must be between 1 and 28.");
       return;
     }
-    saveRatesMutation.mutate({ hifz: h, nazra: n, qaida: q, other: o, defaultDueDay: d });
+    saveRatesMutation.mutate({
+      hifz: h,
+      nazra: n,
+      qaida: q,
+      other: o,
+      defaultDueDay: d,
+    });
   };
 
   const handleGenerate = () => {
-    setMessage(null);
-    setFormError(null);
+    clearNotices();
     if (!/^\d{4}-\d{2}$/.test(billingPeriod.trim())) {
-      setFormError('Billing period must be YYYY-MM.');
+      setFormError("Billing period must be YYYY-MM.");
       return;
     }
     generateMutation.mutate({ billingPeriod: billingPeriod.trim() });
   };
 
+  const startEditing = () => {
+    clearNotices();
+    setIsEditingRates(true);
+  };
+
   const summary = data?.data.summary;
+
+  const rates = [
+    { label: "Hifz", value: hifzFee, onChange: setHifzFee },
+    { label: "Nazra", value: nazraFee, onChange: setNazraFee },
+    { label: "Qaida", value: qaidaFee, onChange: setQaidaFee },
+    { label: "Other", value: otherFee, onChange: setOtherFee },
+  ];
 
   return (
     <ScreenContainer
@@ -135,21 +174,21 @@ export default function TeacherFeesScreen() {
         title="Tuition Fee Setup"
         subtitle="Set rates and prepare monthly invoices"
         showBack
-        onBackPress={() => router.back()}
+        onBackPress={() =>
+          router.canGoBack() ? router.back() : router.replace("/")
+        }
       />
 
       <View style={styles.body}>
-        {/* Emerald Summary Banner */}
         <View style={styles.banner}>
-          <View style={styles.bannerStat}>
-            <Text style={styles.bannerLabel}>Active Invoiced</Text>
-            <Text style={styles.bannerValue}>Rs. {summary?.totalInvoiced ?? 0}</Text>
-          </View>
-          <View style={styles.bannerDivider} />
-          <View style={styles.bannerStat}>
-            <Text style={styles.bannerLabel}>Pending Balance</Text>
-            <Text style={[styles.bannerValue, { color: colors.secondary }]}>
-              Rs. {summary?.totalPending ?? 0}
+          <Text style={styles.bannerLabel}>Pending balance</Text>
+          <Text style={styles.bannerValue}>
+            Rs. {summary?.totalPending ?? 0}
+          </Text>
+          <View style={styles.bannerFooter}>
+            <Text style={styles.bannerLabel}>Active invoiced</Text>
+            <Text style={styles.bannerSmall}>
+              Rs. {summary?.totalInvoiced ?? 0}
             </Text>
           </View>
         </View>
@@ -162,101 +201,45 @@ export default function TeacherFeesScreen() {
           </View>
         ) : null}
 
-        {/* 2x2 Category Rate Grid */}
         <View style={styles.card}>
-          <View style={styles.cardHeaderRow}>
-            <View style={styles.cardHeader}>
-              <Wallet size={18} color={colors.primary} />
-              <Text style={styles.cardTitle}>Category Tuition Fees</Text>
-            </View>
+          <View style={styles.cardHeader}>
+            <Wallet size={18} color={colors.primaryDark} />
+            <Text style={styles.cardTitle}>Category tuition fees</Text>
             {!isEditingRates ? (
               <CustomButton
                 title="Edit"
                 variant="secondary"
                 fullWidth={false}
-                style={styles.editTopBtn}
-                onPress={() => {
-                  setMessage(null);
-                  setFormError(null);
-                  setIsEditingRates(true);
-                }}
+                style={styles.editBtn}
+                onPress={startEditing}
               />
             ) : null}
           </View>
           <Text style={styles.helper}>
-            Invoices are auto-generated on the 1st of every month using each student&apos;s category rate.
+            Invoices are auto-generated on the 1st of every month using each
+            student&apos;s category rate.
           </Text>
 
-          <View style={styles.rateGrid}>
-            <View style={[styles.rateTile, !isEditingRates && styles.rateTileLocked]}>
-              <Text style={styles.rateLabel}>HIFZ</Text>
-              <View style={styles.rateInputRow}>
-                <Text style={styles.currencyPrefix}>Rs.</Text>
-                <TextInput
-                  style={styles.rateInput}
-                  keyboardType="numeric"
-                  value={hifzFee}
-                  onChangeText={setHifzFee}
-                  editable={isEditingRates}
-                  placeholder="0"
-                  placeholderTextColor={colors.textSecondary}
-                />
-              </View>
+          {rates.map((rate) => (
+            <View key={rate.label} style={styles.line}>
+              <Text style={styles.lineLabel}>{rate.label}</Text>
+              <Text style={styles.currency}>Rs.</Text>
+              <TextInput
+                style={[styles.input, isEditingRates && styles.inputActive]}
+                keyboardType="numeric"
+                value={rate.value}
+                onChangeText={rate.onChange}
+                editable={isEditingRates}
+                placeholder="0"
+                placeholderTextColor={colors.textSecondary}
+              />
             </View>
+          ))}
 
-            <View style={[styles.rateTile, !isEditingRates && styles.rateTileLocked]}>
-              <Text style={styles.rateLabel}>NAZRA</Text>
-              <View style={styles.rateInputRow}>
-                <Text style={styles.currencyPrefix}>Rs.</Text>
-                <TextInput
-                  style={styles.rateInput}
-                  keyboardType="numeric"
-                  value={nazraFee}
-                  onChangeText={setNazraFee}
-                  editable={isEditingRates}
-                  placeholder="0"
-                  placeholderTextColor={colors.textSecondary}
-                />
-              </View>
-            </View>
-
-            <View style={[styles.rateTile, !isEditingRates && styles.rateTileLocked]}>
-              <Text style={styles.rateLabel}>QAIDA</Text>
-              <View style={styles.rateInputRow}>
-                <Text style={styles.currencyPrefix}>Rs.</Text>
-                <TextInput
-                  style={styles.rateInput}
-                  keyboardType="numeric"
-                  value={qaidaFee}
-                  onChangeText={setQaidaFee}
-                  editable={isEditingRates}
-                  placeholder="0"
-                  placeholderTextColor={colors.textSecondary}
-                />
-              </View>
-            </View>
-
-            <View style={[styles.rateTile, !isEditingRates && styles.rateTileLocked]}>
-              <Text style={styles.rateLabel}>OTHER</Text>
-              <View style={styles.rateInputRow}>
-                <Text style={styles.currencyPrefix}>Rs.</Text>
-                <TextInput
-                  style={styles.rateInput}
-                  keyboardType="numeric"
-                  value={otherFee}
-                  onChangeText={setOtherFee}
-                  editable={isEditingRates}
-                  placeholder="0"
-                  placeholderTextColor={colors.textSecondary}
-                />
-              </View>
-            </View>
-          </View>
-
-          <View style={styles.dueRow}>
-            <Text style={styles.dueLabel}>Monthly Due Day (1–28)</Text>
+          <View style={styles.line}>
+            <Text style={styles.lineLabel}>Monthly due day (1–28)</Text>
             <TextInput
-              style={[styles.dueInput, !isEditingRates && styles.rateTileLocked]}
+              style={[styles.input, isEditingRates && styles.inputActive]}
               keyboardType="numeric"
               value={dueDay}
               onChangeText={setDueDay}
@@ -265,76 +248,66 @@ export default function TeacherFeesScreen() {
             />
           </View>
 
-          {isEditingRates ? (
-            <View style={styles.editActionsRow}>
+          <View style={styles.actions}>
+            {isEditingRates ? (
+              <>
+                <CustomButton
+                  title="Cancel"
+                  variant="outline"
+                  fullWidth={false}
+                  style={{ flex: 1 }}
+                  onPress={() => {
+                    resetRates();
+                    setFormError(null);
+                    setIsEditingRates(false);
+                  }}
+                />
+                <CustomButton
+                  title="Save Changes"
+                  fullWidth={false}
+                  style={{ flex: 1.5 }}
+                  loading={saveRatesMutation.isPending}
+                  onPress={handleSaveRates}
+                />
+              </>
+            ) : (
               <CustomButton
-                title="Cancel"
+                title="Edit Category Fees"
                 variant="outline"
                 fullWidth={false}
                 style={{ flex: 1 }}
-                onPress={() => {
-                  const r = ratesQuery.data?.data.rates;
-                  if (r) {
-                    setHifzFee(String(r.hifz ?? 0));
-                    setNazraFee(String(r.nazra ?? 0));
-                    setQaidaFee(String(r.qaida ?? 0));
-                    setOtherFee(String(r.other ?? 0));
-                  }
-                  if (ratesQuery.data?.data.defaultDueDay) {
-                    setDueDay(String(ratesQuery.data.data.defaultDueDay));
-                  }
-                  setFormError(null);
-                  setIsEditingRates(false);
-                }}
+                onPress={startEditing}
               />
-              <CustomButton
-                title="Save Changes"
-                fullWidth={false}
-                style={{ flex: 1.5 }}
-                loading={saveRatesMutation.isPending}
-                onPress={handleSaveRates}
-              />
-            </View>
-          ) : (
-            <CustomButton
-              title="Edit Category Fees"
-              variant="outline"
-              onPress={() => {
-                setMessage(null);
-                setFormError(null);
-                setIsEditingRates(true);
-              }}
-            />
-          )}
+            )}
+          </View>
         </View>
 
-        {/* Manual Generation Card */}
         <View style={styles.card}>
           <View style={styles.cardHeader}>
-            <CalendarDays size={18} color={colors.primary} />
-            <Text style={styles.cardTitle}>Generate Monthly Invoices</Text>
+            <CalendarDays size={18} color={colors.primaryDark} />
+            <Text style={styles.cardTitle}>Generate monthly invoices</Text>
           </View>
 
-          <View style={styles.dueRow}>
-            <Text style={styles.dueLabel}>Billing Month (YYYY-MM)</Text>
+          <View style={styles.line}>
+            <Text style={styles.lineLabel}>Billing month (YYYY-MM)</Text>
             <TextInput
-              style={[styles.dueInput, { width: 110 }]}
+              style={[styles.input, styles.inputActive]}
               value={billingPeriod}
               onChangeText={setBillingPeriod}
               placeholder="2026-12"
             />
           </View>
 
-          <CustomButton
-            title="Generate Using Category Fees"
-            loading={generateMutation.isPending}
-            onPress={handleGenerate}
-          />
-          <View style={{ marginTop: spacing.sm }}>
+          <View style={styles.stack}>
+            <CustomButton
+              title="Generate Using Category Fees"
+              loading={generateMutation.isPending}
+              onPress={handleGenerate}
+            />
             <CustomButton
               title="Go to Tuition Fee Collection"
               variant="outline"
-              onPress={() => router.push('/(teacher)/payments')}
+              onPress={() => router.push("/(teacher)/payments")}
             />
           </View>
         </View>
@@ -344,129 +317,102 @@ export default function TeacherFeesScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingBottom: spacing['3xl'] },
-  body: { padding: spacing.lg, gap: spacing.md },
+  content: { paddingBottom: spacing["3xl"] },
+  body: { padding: spacing.lg, gap: spacing.lg },
   banner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#123F2A',
-    borderRadius: radius.xl,
+    backgroundColor: "#123F2A",
+    borderRadius: radius.lg,
     padding: spacing.xl,
     ...shadows.md,
   },
-  bannerStat: { flex: 1, alignItems: 'center' },
-  bannerDivider: {
-    width: 1,
-    height: 36,
-    backgroundColor: 'rgba(255,255,255,0.2)',
+  bannerLabel: { ...typography.bodySmall, color: colors.primaryLight },
+  bannerValue: {
+    ...typography.h2,
+    fontSize: 34,
+    lineHeight: 42,
+    color: colors.textInverse,
+    marginTop: 4,
   },
-  bannerLabel: { ...typography.caption, color: colors.primaryLight },
-  bannerValue: { ...typography.h2, color: colors.textInverse, marginTop: 4 },
+  bannerFooter: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginTop: spacing.lg,
+    paddingTop: spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: "rgba(255,255,255,0.18)",
+  },
+  bannerSmall: { ...typography.h3, color: colors.textInverse },
   successBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
     backgroundColor: colors.successLight,
-    borderRadius: radius.lg,
-    padding: spacing.sm,
-    borderWidth: 1,
-    borderColor: colors.success,
+    borderRadius: radius.md,
+    padding: spacing.md,
+    borderLeftWidth: 4,
+    borderLeftColor: colors.success,
   },
-  successText: { ...typography.caption, color: colors.primaryDark, fontWeight: '600', flex: 1 },
+  successText: {
+    ...typography.bodySmall,
+    color: colors.primaryDark,
+    fontWeight: "600",
+    flex: 1,
+  },
   card: {
     backgroundColor: colors.surface,
-    borderRadius: radius.xl,
+    borderRadius: radius.lg,
     padding: spacing.lg,
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
     ...shadows.sm,
   },
-  cardHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 4,
-  },
   cardHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  editTopBtn: {
-    height: 32,
-    paddingHorizontal: spacing.md,
-  },
-  rateTileLocked: {
-    opacity: 0.78,
-  },
-  editActionsRow: {
-    flexDirection: 'row',
+    flexDirection: "row",
+    alignItems: "center",
     gap: spacing.sm,
+    marginBottom: spacing.sm,
   },
-  cardTitle: { ...typography.h3, color: colors.textPrimary },
-  helper: { ...typography.caption, color: colors.textSecondary, marginBottom: spacing.md },
-  rateGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-    marginBottom: spacing.md,
-  },
-  rateTile: {
-    width: '48%',
-    flexGrow: 1,
-    backgroundColor: colors.background,
-    borderRadius: radius.lg,
-    padding: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  rateLabel: {
+  cardTitle: { ...typography.h3, color: colors.textPrimary, flex: 1 },
+  editBtn: { height: 32, paddingHorizontal: spacing.md },
+  helper: {
     ...typography.caption,
-    fontWeight: '700',
-    color: colors.primaryDark,
-    letterSpacing: 0.6,
-    marginBottom: 6,
-  },
-  rateInputRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  currencyPrefix: {
-    ...typography.bodySmall,
-    fontWeight: '600',
     color: colors.textSecondary,
+    marginBottom: spacing.sm,
+    lineHeight: 18,
   },
-  rateInput: {
+  line: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    paddingVertical: spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+  },
+  lineLabel: {
+    ...typography.bodySmall,
+    fontWeight: "600",
+    color: colors.textPrimary,
     flex: 1,
-    ...typography.h3,
-    color: colors.textPrimary,
+  },
+  currency: { ...typography.bodySmall, color: colors.textSecondary },
+  input: {
+    width: 108,
+    height: 40,
     paddingVertical: 0,
-  },
-  dueRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: spacing.md,
-    padding: spacing.md,
+    paddingHorizontal: spacing.sm,
     borderRadius: radius.md,
-    backgroundColor: colors.background,
-  },
-  dueLabel: {
-    ...typography.bodySmall,
-    fontWeight: '600',
-    color: colors.textPrimary,
-  },
-  dueInput: {
-    width: 68,
-    height: 38,
-    borderRadius: radius.md,
-    backgroundColor: colors.background,
     borderWidth: 1,
-    borderColor: colors.border,
-    textAlign: 'center',
+    borderColor: "transparent",
+    textAlign: "right",
     ...typography.bodySmall,
-    fontWeight: '700',
+    fontWeight: "700",
     color: colors.textPrimary,
   },
+  inputActive: {
+    borderColor: colors.primary,
+    backgroundColor: colors.background,
+  },
+  actions: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.md },
+  stack: { gap: spacing.sm, marginTop: spacing.md },
 });

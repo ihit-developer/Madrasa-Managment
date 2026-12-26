@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { Text, TouchableOpacity, View } from 'react-native';
+import { addStyles as styles } from '@/styles/studentStyles';
 import { router } from 'expo-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -16,6 +17,7 @@ import { ScreenContainer } from '@/components/common/ScreenContainer';
 import { CustomHeader } from '@/components/navigation/CustomHeader';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { CustomInput } from '@/components/forms/CustomInput';
+import { PasswordStrengthMeter } from '@/components/forms/PasswordStrengthMeter';
 import { CustomButton } from '@/components/forms/CustomButton';
 import {
   AcademicProgram,
@@ -28,9 +30,9 @@ import { radius, spacing } from '@/constants/spacing';
 import { typography } from '@/constants/typography';
 import { shadows } from '@/theme';
 
-const SAMPLE_BULK = `Ali Khan, Ahmed Khan, male, hifz, Morning A, Ahmed Khan, 03001234567
-Fatima Bibi, Umar Farooq, female, nazra, Morning B, Umar Farooq, 03017654321
-Hassan Raza, Bilal Raza, male, qaida, Evening A, Bilal Raza, 03029876543`;
+const SAMPLE_BULK = `Ali Khan, Ahmed Khan, male, hifz, Morning A, Ahmed Khan, 03001234567, ali.khan@gmail.com, Pakistan@123
+Fatima Bibi, Umar Farooq, female, nazra, Morning B, Umar Farooq, 03017654321, fatima.bibi@gmail.com, Pakistan@123
+Hassan Raza, Bilal Raza, male, qaida, Evening A, Bilal Raza, 03029876543, hassan.raza@gmail.com, Pakistan@123`;
 
 const PROGRAMS: Array<{ key: AcademicProgram; label: string }> = [
   { key: 'qaida', label: 'Qaida' },
@@ -54,6 +56,8 @@ const parseBulkLines = (text: string): CreateStudentPayload[] => {
         classSection = '',
         guardianName = '',
         guardianPhone = '',
+        loginEmail = '',
+        loginPassword = '',
       ] = cols;
 
       const gender: 'male' | 'female' = rawGender.toLowerCase() === 'female' ? 'female' : 'male';
@@ -69,6 +73,8 @@ const parseBulkLines = (text: string): CreateStudentPayload[] => {
         classSection: classSection || undefined,
         guardianName: guardianName || fatherName,
         guardianPhone,
+        loginEmail: loginEmail || undefined,
+        loginPassword: loginPassword || undefined,
       };
     })
     .filter((s) => Boolean(s.fullName && s.fatherName && s.guardianPhone));
@@ -91,7 +97,7 @@ export default function AddStudentScreen() {
   // Optional Student Login Account
   const [loginEmail, setLoginEmail] = useState('');
   const [loginUsername, setLoginUsername] = useState('');
-  const [loginPassword, setLoginPassword] = useState('');
+  const [loginPassword, setLoginPassword] = useState('Pakistan@123');
 
   const [bulkText, setBulkText] = useState('');
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
@@ -110,7 +116,7 @@ export default function AddStudentScreen() {
     mutationFn: studentManagementApi.create,
     onSuccess: () => {
       invalidateAll();
-      router.back();
+      (router.canGoBack() ? router.back() : router.replace('/'));
     },
     onError: (err) => setError((err as ApiError).message || 'Failed to register student.'),
   });
@@ -170,7 +176,7 @@ export default function AddStudentScreen() {
         title="Register Students"
         subtitle={mode === 'single' ? 'New Admission Form' : '1-Click Bulk Import'}
         showBack
-        onBackPress={() => router.back()}
+        onBackPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
       />
 
       <View style={styles.body}>
@@ -227,7 +233,10 @@ export default function AddStudentScreen() {
             <View style={styles.formatBox}>
               <Text style={styles.formatLabel}>Required format (1 student per line):</Text>
               <Text style={styles.formatCode}>
-                Name, Father, male/female, hifz/nazra/qaida, Class, Guardian Name, Guardian Phone
+                Name, Father, male/female, hifz/nazra/qaida, Class, Guardian Name, Guardian Phone, Email (optional), Password (optional)
+              </Text>
+              <Text style={[styles.formatLabel, { marginTop: 6, fontSize: 11 }]}>
+                AI Tip: Use unique lowercase email (&lt;name&gt;@gmail.com) and password (e.g. Pakistan@123). If omitted, email &amp; password are auto-generated.
               </Text>
             </View>
 
@@ -403,6 +412,7 @@ export default function AddStudentScreen() {
                 secureTextEntry
                 placeholder="Create login password for student"
               />
+              <PasswordStrengthMeter password={loginPassword} />
             </View>
 
             <CustomButton
@@ -416,106 +426,3 @@ export default function AddStudentScreen() {
     </ScreenContainer>
   );
 }
-
-const styles = StyleSheet.create({
-  scrollContent: { paddingBottom: spacing['3xl'] },
-  body: { padding: spacing.lg, gap: spacing.md },
-  segmented: {
-    flexDirection: 'row',
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    padding: 4,
-    borderWidth: 1,
-    borderColor: colors.border,
-    gap: 4,
-  },
-  segBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 10,
-    borderRadius: radius.md,
-  },
-  segBtnActive: { backgroundColor: colors.primary },
-  segText: { ...typography.bodySmall, fontWeight: '600', color: colors.textSecondary },
-  segTextActive: { color: colors.textInverse },
-  successBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    backgroundColor: colors.successLight,
-    borderRadius: radius.md,
-    padding: spacing.sm,
-    borderWidth: 1,
-    borderColor: colors.success,
-  },
-  successText: { ...typography.caption, color: colors.primaryDark, fontWeight: '600', flex: 1 },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.xl,
-    padding: spacing.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    ...shadows.sm,
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    marginBottom: spacing.md,
-  },
-  iconBadge: {
-    width: 32,
-    height: 32,
-    borderRadius: radius.md,
-    backgroundColor: colors.primaryLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  cardTitle: { ...typography.h3, color: colors.textPrimary },
-  fieldLabel: {
-    ...typography.bodySmall,
-    fontWeight: '600',
-    color: colors.textPrimary,
-    marginBottom: spacing.xs,
-  },
-  chipRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-    marginBottom: spacing.md,
-  },
-  chip: {
-    paddingHorizontal: spacing.lg,
-    paddingVertical: 8,
-    borderRadius: radius.full,
-    backgroundColor: colors.background,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { ...typography.caption, color: colors.textSecondary, fontWeight: '600' },
-  chipTextActive: { color: colors.textInverse },
-  formatBox: {
-    backgroundColor: colors.background,
-    borderRadius: radius.md,
-    padding: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    marginBottom: spacing.md,
-  },
-  formatLabel: { ...typography.caption, fontWeight: '600', color: colors.textPrimary },
-  formatCode: { ...typography.caption, color: colors.textSecondary, marginTop: 2 },
-  bulkInput: { height: 140, textAlignVertical: 'top', paddingTop: spacing.md },
-  samplePill: {
-    alignSelf: 'flex-start',
-    backgroundColor: colors.primaryLight,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 6,
-    borderRadius: radius.full,
-    marginBottom: spacing.md,
-  },
-  sampleText: { ...typography.caption, color: colors.primaryDark, fontWeight: '600' },
-});

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -58,7 +58,7 @@ export default function TeacherTimetableScreen() {
 
   return (
     <ScreenContainer padded={false}>
-      <CustomHeader title="Timetable & Schedules" showBack onBackPress={() => router.back()} />
+      <CustomHeader title="Timetable & Schedules" showBack onBackPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
 
       <View style={styles.formCard}>
         <Text style={styles.formTitle}>Create Weekly Timetable</Text>

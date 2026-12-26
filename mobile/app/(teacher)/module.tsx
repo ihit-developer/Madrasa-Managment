@@ -1,4 +1,3 @@
-import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ScreenContainer } from '@/components/common/ScreenContainer';
@@ -43,7 +42,7 @@ export default function TeacherModulePlaceholderScreen() {
 
   return (
     <ScreenContainer padded={false}>
-      <CustomHeader title={meta.title} showBack onBackPress={() => router.back()} />
+      <CustomHeader title={meta.title} showBack onBackPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       <View style={styles.container}>
         <EmptyState title={`${meta.title} Ready`} description={meta.desc} />
       </View>

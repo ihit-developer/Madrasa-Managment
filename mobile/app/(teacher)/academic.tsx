@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -83,7 +83,7 @@ export default function TeacherAcademicScreen() {
         title={`${program.toUpperCase()} Progress`}
         subtitle="Daily Quran Lesson Tracking"
         showBack
-        onBackPress={() => router.back()}
+        onBackPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
       />
 
       <View style={styles.formCard}>

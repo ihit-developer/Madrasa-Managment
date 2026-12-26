@@ -1,13 +1,13 @@
-import React, { useState } from 'react';
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { FlatList, Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { router } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { MessageCircle } from 'lucide-react-native';
 import { ScreenContainer } from '@/components/common/ScreenContainer';
 import { CustomHeader } from '@/components/navigation/CustomHeader';
 import { LoadingIndicator } from '@/components/common/LoadingIndicator';
 import { EmptyState } from '@/components/common/EmptyState';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
-import { StatusBadge } from '@/components/common/StatusBadge';
 import { CustomButton } from '@/components/forms/CustomButton';
 import { feeReminderApi } from '@/services/feeReminderApi';
 import { ApiError } from '@/services/api';
@@ -42,28 +42,28 @@ export default function TeacherFeeRemindersScreen() {
 
   const dash = data?.data;
 
+  const stats = [
+    { label: 'Overdue', value: dash?.counts.overdueCount ?? 0, color: colors.error },
+    { label: 'Upcoming', value: dash?.counts.upcomingCount ?? 0, color: colors.warning },
+    { label: 'Sent', value: dash?.counts.remindersSent ?? 0, color: colors.success },
+  ];
+
   return (
     <ScreenContainer padded={false}>
       <CustomHeader
         title="Fee Reminders"
         subtitle="Live unpaid invoice updates · In-app alerts"
         showBack
-        onBackPress={() => router.back()}
+        onBackPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
       />
 
-      <View style={styles.summaryRow}>
-        <View style={styles.sumCard}>
-          <Text style={styles.sumLabel}>Overdue</Text>
-          <Text style={[styles.sumVal, { color: colors.error }]}>{dash?.counts.overdueCount ?? 0}</Text>
-        </View>
-        <View style={styles.sumCard}>
-          <Text style={styles.sumLabel}>Upcoming</Text>
-          <Text style={[styles.sumVal, { color: colors.warning }]}>{dash?.counts.upcomingCount ?? 0}</Text>
-        </View>
-        <View style={styles.sumCard}>
-          <Text style={styles.sumLabel}>Sent</Text>
-          <Text style={[styles.sumVal, { color: colors.success }]}>{dash?.counts.remindersSent ?? 0}</Text>
-        </View>
+      <View style={styles.summary}>
+        {stats.map((stat) => (
+          <View key={stat.label} style={styles.stat}>
+            <Text style={[styles.statValue, { color: stat.color }]}>{stat.value}</Text>
+            <Text style={styles.statLabel}>{stat.label}</Text>
+          </View>
+        ))}
       </View>
 
       {message ? (
@@ -101,20 +101,41 @@ export default function TeacherFeeRemindersScreen() {
           renderItem={({ item }) => (
             <View style={styles.card}>
               <View style={styles.row}>
+                <View style={styles.avatar}>
+                  <Text style={styles.initial}>{item.studentName.charAt(0).toUpperCase()}</Text>
+                </View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.name}>{item.studentName}</Text>
-                  <Text style={styles.meta}>
-                    {item.invoiceNumber} • {item.billingPeriod}
-                  </Text>
+                  <Text style={styles.meta}>{item.billingPeriod}</Text>
+                  <Text style={styles.meta}>{item.invoiceNumber}</Text>
                 </View>
-                <StatusBadge label={`Rs. ${item.balanceAmount}`} variant="warning" />
+                <View style={styles.due}>
+                  <Text style={styles.meta}>Balance</Text>
+                  <Text style={styles.amount}>Rs. {item.balanceAmount}</Text>
+                </View>
               </View>
               <View style={styles.actions}>
+                <TouchableOpacity
+                  style={styles.whatsappBtn}
+                  onPress={() => {
+                    const msg = encodeURIComponent(
+                      `Assalamu Alaikum,\nThis is a gentle fee reminder from Noor-ul-Islam Madrasa for *${item.studentName}*.\n\nBilling Period: ${item.billingPeriod}\nInvoice #: ${item.invoiceNumber}\nDue Amount: *Rs. ${item.balanceAmount.toLocaleString()}*\n\nJazakAllah Khair.`,
+                    );
+                    const rawPhone = ((item as { guardianPhone?: string }).guardianPhone || '').replace(/[^\d]/g, '');
+                    const url = rawPhone
+                      ? `https://wa.me/${rawPhone}?text=${msg}`
+                      : `https://wa.me/?text=${msg}`;
+                    void Linking.openURL(url);
+                  }}
+                >
+                  <MessageCircle size={16} color="#FFFFFF" />
+                  <Text style={styles.whatsappText}>WhatsApp</Text>
+                </TouchableOpacity>
                 <CustomButton
                   title="Send Reminder"
                   fullWidth={false}
                   loading={sendMutation.isPending}
-                  style={{ height: 36 }}
+                  style={{ flex: 1, height: 40 }}
                   onPress={() => sendMutation.mutate(item._id)}
                 />
               </View>
@@ -126,31 +147,64 @@ export default function TeacherFeeRemindersScreen() {
   );
 }
 
+const surface = {
+  backgroundColor: colors.surface,
+  borderRadius: radius.lg,
+  borderWidth: StyleSheet.hairlineWidth,
+  borderColor: colors.border,
+  ...shadows.sm,
+} as const;
+
 const styles = StyleSheet.create({
-  summaryRow: { flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.lg },
-  sumCard: {
-    flex: 1,
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    padding: spacing.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
+  summary: {
+    ...surface,
+    flexDirection: 'row',
+    marginHorizontal: spacing.lg,
+    marginTop: spacing.lg,
+    borderTopWidth: 4,
+    borderTopColor: colors.primaryDark,
   },
-  sumLabel: { ...typography.caption, color: colors.textSecondary },
-  sumVal: { ...typography.h3, color: colors.primaryDark, marginTop: 2 },
+  stat: { flex: 1, alignItems: 'center', paddingVertical: spacing.md },
+  statValue: { ...typography.h2 },
+  statLabel: { ...typography.caption, color: colors.textSecondary },
   pad: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
   success: { ...typography.bodySmall, color: colors.success, fontWeight: '600' },
-  list: { padding: spacing.lg, gap: spacing.md },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    padding: spacing.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    ...shadows.sm,
+  list: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing['3xl'] },
+  card: { ...surface, padding: spacing.lg, borderLeftWidth: 4, borderLeftColor: colors.warning },
+  row: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
+  avatar: {
+    width: 38,
+    height: 42,
+    borderTopLeftRadius: 19,
+    borderTopRightRadius: 19,
+    borderBottomLeftRadius: 5,
+    borderBottomRightRadius: 5,
+    backgroundColor: colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  initial: { ...typography.h3, color: colors.primaryDark },
   name: { ...typography.h3, color: colors.textPrimary },
   meta: { ...typography.caption, color: colors.textSecondary, marginTop: 2 },
-  actions: { flexDirection: 'row', justifyContent: 'flex-end', marginTop: spacing.sm },
+  due: { alignItems: 'flex-end' },
+  amount: { ...typography.h3, color: colors.error, marginTop: 2 },
+  actions: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginTop: spacing.md,
+    paddingTop: spacing.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+  },
+  whatsappBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: '#16A34A',
+    height: 40,
+    borderRadius: radius.md,
+  },
+  whatsappText: { ...typography.caption, color: '#FFFFFF', fontWeight: '700' },
 });

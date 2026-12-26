@@ -1,4 +1,3 @@
-import React from 'react';
 import { Redirect, Stack } from 'expo-router';
 import { useAuthStore } from '@/store/authStore';
 import { colors } from '@/constants/colors';

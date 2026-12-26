@@ -5,9 +5,7 @@ import { User } from '../models/User';
 
 const getTeacherScope = (req: Request): Record<string, unknown> => {
   const scope: Record<string, unknown> = { role: 'student' };
-  if (req.user?.madrasaId) {
-    scope.madrasaId = req.user.madrasaId;
-  } else if (req.user?._id) {
+  if (req.user?._id) {
     scope.createdBy = req.user._id;
   }
   return scope;

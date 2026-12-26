@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { router } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -98,7 +98,7 @@ export default function TeacherFinanceScreen() {
 
   return (
     <ScreenContainer padded={false}>
-      <CustomHeader title="Expenses & Donations" subtitle="Cash Movement (PKR)" showBack onBackPress={() => router.back()} />
+      <CustomHeader title="Expenses & Donations" subtitle="Cash Movement (PKR)" showBack onBackPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
 
       <View style={styles.summaryRow}>
         <View style={styles.sumCard}>

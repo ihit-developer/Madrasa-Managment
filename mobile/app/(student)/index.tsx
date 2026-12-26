@@ -1,24 +1,36 @@
 import React, { useMemo, useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
-import { Activity, CalendarCheck, GraduationCap, User, Wallet } from 'lucide-react-native';
-import { ScreenContainer } from '@/components/common/ScreenContainer';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Activity, CalendarCheck, GraduationCap, LogOut, Menu, User, Wallet } from 'lucide-react-native';
+import { GlassScreen as ScreenContainer } from '@/components/teacher-glass/Glass';
+import { GlassSidebar as SidebarDrawer } from '@/components/teacher-glass/GlassSidebar';
 import { LoadingIndicator } from '@/components/common/LoadingIndicator';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
-import { DashboardCard } from '@/components/cards/DashboardCard';
-import { DashboardAppBar } from '@/components/navigation/DashboardAppBar';
-import { WelcomeHeader } from '@/components/navigation/WelcomeHeader';
-import { SidebarDrawer } from '@/components/navigation/SidebarDrawer';
 import { CalendarDatePicker } from '@/components/forms/CalendarDatePicker';
 import { StatusBadge } from '@/components/common/StatusBadge';
-import { colors } from '@/constants/colors';
-import { radius, spacing } from '@/constants/spacing';
-import { typography } from '@/constants/typography';
 import { studentApi } from '@/services/studentApi';
+import { useAuthStore } from '@/store/authStore';
+
+const C = {
+  deep: '#06362A',
+  emerald: '#0E7A58',
+  gold: '#E5B84B',
+  mint: '#A8D5C2',
+  white: '#FFFFFF',
+  ink: '#10231D',
+  muted: '#61726B',
+  line: '#E3EAE6',
+  tint: '#EDF5F1',
+};
 
 export default function StudentDashboardScreen() {
+  const insets = useSafeAreaInsets();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const user = useAuthStore((s) => s.user);
+  const logout = useAuthStore((s) => s.logout);
 
   const { data, isLoading, isRefetching, error, refetch } = useQuery({
     queryKey: ['student', 'overview'],
@@ -55,9 +67,65 @@ export default function StudentDashboardScreen() {
 
   const stats = data?.data;
 
+  const summaryRows = stats
+    ? [
+        {
+          label: 'Attendance',
+          sub: stats.moduleAvailability.attendance ? `${stats.totalAttendance} days` : 'Pending data',
+          value: stats.moduleAvailability.attendance ? `${stats.attendancePercentage}%` : '—',
+          Icon: CalendarCheck,
+        },
+        {
+          label: 'Current Fee',
+          sub: stats.moduleAvailability.fees ? `Due: Rs. ${stats.outstandingBalance}` : 'Pending data',
+          value: stats.moduleAvailability.fees ? `Rs. ${stats.currentMonthFee}` : '—',
+          Icon: Wallet,
+        },
+        {
+          label: 'Academic Progress',
+          sub: 'Overall progress',
+          value: stats.moduleAvailability.academic ? `${stats.academicProgress}%` : '—',
+          Icon: GraduationCap,
+        },
+        {
+          label: 'Account Status',
+          sub: `@${stats.profile.username}`,
+          value: stats.profile.status.toUpperCase(),
+          Icon: User,
+        },
+        {
+          label: 'Notifications & Reminders',
+          sub: 'Unread updates and fee reminders',
+          value: stats.unreadNotifications,
+          Icon: Activity,
+        },
+      ]
+    : [];
+
   return (
     <ScreenContainer padded={false}>
-      <DashboardAppBar title="Dashboard" onMenuPress={() => setSidebarOpen(true)} />
+      <View style={[s.appBar, { paddingTop: insets.top + 12 }]}>
+        <Pressable
+          onPress={() => setSidebarOpen(true)}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel="Open menu"
+          style={({ pressed }) => [s.menu, pressed && s.pressed]}
+        >
+          <Menu size={22} color={C.white} />
+        </Pressable>
+        <Text style={[s.appTitle, s.flex]}>Dashboard</Text>
+        <Pressable
+          onPress={() => void logout().then(() => router.replace('/(auth)/login'))}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel="Sign out"
+          style={({ pressed }) => [s.menu, pressed && s.pressed]}
+        >
+          <LogOut size={18} color={C.white} />
+        </Pressable>
+      </View>
+
       <ScrollView
         showsVerticalScrollIndicator={false}
         refreshControl={
@@ -66,64 +134,52 @@ export default function StudentDashboardScreen() {
             onRefresh={() => {
               void refetch();
             }}
-            tintColor={colors.primary}
+            tintColor={C.emerald}
+            colors={[C.emerald]}
           />
         }
       >
-        <WelcomeHeader subtitle="Personal Learning Portal" />
-        <View style={styles.body}>
+        <View style={s.welcome}>
+          <Text style={s.greeting}>Assalamu Alaikum,</Text>
+          <Text style={s.name}>{user?.name ?? 'Student'}</Text>
+          <View style={s.roleRow}>
+            <View style={s.role}>
+              <Text style={s.roleText}>Student</Text>
+            </View>
+            <Text style={s.greeting}>Personal Learning Portal</Text>
+          </View>
+        </View>
+
+        <View style={s.body}>
           {isLoading ? (
             <LoadingIndicator message="Loading your dashboard..." />
           ) : error ? (
             <ErrorMessage message="Failed to load dashboard. Pull down to retry." />
           ) : stats ? (
             <>
-              <Text style={styles.sectionTitle}>My Summary</Text>
-              <View style={styles.grid}>
-                <DashboardCard
-                  title="Attendance"
-                  value={stats.moduleAvailability.attendance ? `${stats.attendancePercentage}%` : '—'}
-                  subtitle={stats.moduleAvailability.attendance ? `${stats.totalAttendance} days` : 'Pending data'}
-                  icon={<CalendarCheck size={18} color={colors.primary} />}
-                  style={styles.gridCard}
-                />
-                <DashboardCard
-                  title="Current Fee"
-                  value={stats.moduleAvailability.fees ? `Rs. ${stats.currentMonthFee}` : '—'}
-                  subtitle={stats.moduleAvailability.fees ? `Due: Rs. ${stats.outstandingBalance}` : 'Pending data'}
-                  icon={<Wallet size={18} color={colors.primary} />}
-                  style={styles.gridCard}
-                />
-                <DashboardCard
-                  title="Academic"
-                  value={stats.moduleAvailability.academic ? `${stats.academicProgress}%` : '—'}
-                  subtitle={stats.moduleAvailability.academic ? 'Overall progress' : 'Pending data'}
-                  icon={<GraduationCap size={18} color={colors.primary} />}
-                  style={styles.gridCard}
-                />
-                <DashboardCard
-                  title="Account Status"
-                  value={stats.profile.status.toUpperCase()}
-                  subtitle={`@${stats.profile.username}`}
-                  icon={<User size={18} color={colors.primary} />}
-                  style={styles.gridCard}
-                />
-                <DashboardCard
-                  title="Notifications"
-                  value={stats.unreadNotifications}
-                  subtitle="Unread updates and reminders"
-                  icon={<Activity size={18} color={colors.primary} />}
-                  style={styles.gridCard}
-                />
+              <Text style={[s.section, { marginTop: 4 }]}>My Summary</Text>
+              <View style={s.panel}>
+                {summaryRows.map(({ label, sub, value, Icon }, i) => (
+                  <View key={label} style={[s.row, i > 0 && s.divider]}>
+                    <View style={s.icon}>
+                      <Icon size={22} color={C.emerald} />
+                    </View>
+                    <View style={s.flex}>
+                      <Text style={s.strong}>{label}</Text>
+                      <Text style={s.small}>{sub}</Text>
+                    </View>
+                    <Text style={s.statValue}>{value}</Text>
+                  </View>
+                ))}
               </View>
             </>
           ) : null}
 
-          <View style={styles.dateCard}>
-            <Text style={styles.dateCardTitle}>Check Daily Activity by Date</Text>
+          <Text style={s.section}>Check Daily Activity by Date</Text>
+          <View style={[s.panel, { padding: 16, gap: 10 }]}>
             <CalendarDatePicker value={selectedDate} onChange={setSelectedDate} />
-            <View style={styles.dateRow}>
-              <Text style={styles.dateLabel}>Attendance ({selectedDate})</Text>
+            <View style={s.dateRow}>
+              <Text style={s.small}>Attendance ({selectedDate})</Text>
               {dayAttendance ? (
                 <StatusBadge
                   status={
@@ -136,13 +192,13 @@ export default function StudentDashboardScreen() {
                   label={dayAttendance.status.toUpperCase()}
                 />
               ) : (
-                <Text style={styles.dateEmpty}>Not marked</Text>
+                <Text style={s.small}>Not marked</Text>
               )}
             </View>
-            <View style={styles.dateRow}>
-              <Text style={styles.dateLabel}>Fee Payments ({selectedDate})</Text>
+            <View style={[s.dateRow, s.divider, { paddingTop: 10 }]}>
+              <Text style={s.small}>Fee Payments ({selectedDate})</Text>
               {dayPayments.length > 0 ? (
-                <Text style={styles.dateValue}>
+                <Text style={[s.strong, { color: C.emerald }]}>
                   Rs.{' '}
                   {dayPayments
                     .filter((p) => p.status !== 'reversed')
@@ -151,93 +207,80 @@ export default function StudentDashboardScreen() {
                   ({dayPayments.length} {dayPayments.length === 1 ? 'record' : 'records'})
                 </Text>
               ) : (
-                <Text style={styles.dateEmpty}>No payments</Text>
+                <Text style={s.small}>No payments</Text>
               )}
             </View>
           </View>
-
-          <View style={styles.noticeBox}>
-            <Text style={styles.noticeText}>
-              Use the menu button at the top-left to view your Fees, Attendance, Academic Progress,
-              Timetable, and Announcements.
-            </Text>
-          </View>
         </View>
       </ScrollView>
+
       <SidebarDrawer visible={sidebarOpen} onClose={() => setSidebarOpen(false)} />
     </ScreenContainer>
   );
 }
 
-const styles = StyleSheet.create({
-  header: {
-    backgroundColor: colors.primaryDark,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.xl,
-    paddingBottom: spacing['2xl'],
-    borderBottomLeftRadius: radius.xl,
-    borderBottomRightRadius: radius.xl,
+const s = StyleSheet.create({
+  flex: { flex: 1 },
+  pressed: { opacity: 0.6 },
+  appBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+    backgroundColor: C.deep,
   },
-  headerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  menuBtn: {
+  menu: {
     width: 42,
     height: 42,
-    borderRadius: radius.full,
-    backgroundColor: 'rgba(255,255,255,0.14)',
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.12)',
   },
-  greeting: { ...typography.caption, color: colors.primaryLight },
-  title: { ...typography.h2, color: colors.textInverse },
-  subtitle: { ...typography.caption, color: colors.secondary, marginTop: 2 },
-  body: { padding: spacing.lg, paddingBottom: spacing['3xl'] },
-  sectionTitle: { ...typography.h3, color: colors.textPrimary, marginBottom: spacing.md },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
-  gridCard: { width: '47.5%', flexGrow: 1 },
-  noticeBox: {
-    marginTop: spacing.xl,
-    backgroundColor: colors.primaryLight,
-    borderRadius: radius.lg,
-    padding: spacing.md,
+  appTitle: { fontSize: 19, fontWeight: '700', color: C.white },
+  welcome: {
+    backgroundColor: C.deep,
+    paddingHorizontal: 18,
+    paddingTop: 12,
+    paddingBottom: 24,
+    borderBottomLeftRadius: 28,
+    borderBottomRightRadius: 28,
+    borderBottomWidth: 3,
+    borderColor: C.gold,
+  },
+  greeting: { fontSize: 13, color: C.mint },
+  name: { fontSize: 26, fontWeight: '800', color: C.white, marginTop: 2 },
+  roleRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10 },
+  role: { paddingHorizontal: 12, paddingVertical: 4, borderRadius: 14, backgroundColor: C.gold },
+  roleText: { fontSize: 12, fontWeight: '700', color: C.deep },
+  body: {
+    padding: 18,
+    paddingBottom: 48,
+    width: '100%',
+    maxWidth: 720,
+    alignSelf: 'center',
+  },
+  section: { fontSize: 19, fontWeight: '800', color: C.ink, marginTop: 24, marginBottom: 12 },
+  panel: {
+    backgroundColor: C.white,
+    borderRadius: 22,
     borderWidth: 1,
-    borderColor: colors.primary,
+    borderColor: C.line,
+    paddingHorizontal: 16,
   },
-  noticeText: {
-    ...typography.caption,
-    color: colors.primaryDark,
-    textAlign: 'center',
-  },
-  dateCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    padding: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    gap: spacing.sm,
-    marginTop: spacing.md,
-  },
-  dateCardTitle: {
-    ...typography.body,
-    fontWeight: '700',
-    color: colors.textPrimary,
-  },
-  dateRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 16 },
+  divider: { borderTopWidth: 1, borderColor: C.line },
+  icon: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
     alignItems: 'center',
-    paddingTop: 4,
+    justifyContent: 'center',
+    backgroundColor: C.tint,
   },
-  dateLabel: {
-    ...typography.bodySmall,
-    color: colors.textSecondary,
-  },
-  dateValue: {
-    ...typography.bodySmall,
-    fontWeight: '700',
-    color: colors.success,
-  },
-  dateEmpty: {
-    ...typography.caption,
-    color: colors.textMuted,
-  },
+  strong: { fontSize: 14, fontWeight: '700', color: C.ink },
+  small: { fontSize: 12, color: C.muted, marginTop: 2 },
+  statValue: { fontSize: 20, fontWeight: '800', color: C.deep },
+  dateRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
 });

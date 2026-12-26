@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -61,7 +61,7 @@ export default function TeacherClassesScreen() {
 
   return (
     <ScreenContainer padded={false}>
-      <CustomHeader title="Classes & Sections" subtitle="Organize your learning groups" showBack onBackPress={() => router.back()} />
+      <CustomHeader title="Classes & Sections" subtitle="Organize your learning groups" showBack onBackPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
 
       <View style={styles.overview}>
         <View style={styles.overviewIcon}><Layers3 size={21} color={colors.primaryDark} /></View>
@@ -154,52 +154,75 @@ export default function TeacherClassesScreen() {
   );
 }
 
+const surface = {
+  backgroundColor: colors.surface,
+  borderRadius: radius.lg,
+  borderWidth: StyleSheet.hairlineWidth,
+  borderColor: colors.border,
+  ...shadows.sm,
+} as const;
+
+const arch = {
+  width: 40,
+  height: 44,
+  borderTopLeftRadius: 20,
+  borderTopRightRadius: 20,
+  borderBottomLeftRadius: 5,
+  borderBottomRightRadius: 5,
+  backgroundColor: colors.primaryLight,
+  alignItems: 'center',
+  justifyContent: 'center',
+} as const;
+
 const styles = StyleSheet.create({
   overview: {
-    flexDirection: 'row', alignItems: 'center', marginHorizontal: spacing.lg,
-    marginTop: spacing.md, padding: spacing.md, borderRadius: radius.xl,
-    backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, ...shadows.sm,
-  },
-  overviewIcon: { width: 42, height: 42, borderRadius: radius.lg, backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center', marginRight: spacing.sm },
-  overviewCopy: { flex: 1, minWidth: 68 },
-  overviewTitle: { ...typography.bodySmall, color: colors.textPrimary, fontWeight: '700' },
-  overviewHint: { ...typography.caption, color: colors.textSecondary, marginTop: 2 },
-  metric: { minWidth: 34, alignItems: 'center' },
-  metricValue: { ...typography.h3, color: colors.textPrimary },
-  activeValue: { color: colors.success },
-  metricLabel: { ...typography.caption, color: colors.textSecondary, fontSize: 10 },
-  metricDivider: { width: 1, height: 30, backgroundColor: colors.border, marginHorizontal: spacing.sm },
-  formCard: {
+    ...surface,
+    flexDirection: 'row',
+    alignItems: 'center',
     marginHorizontal: spacing.lg,
     marginTop: spacing.md,
-    marginBottom: 0,
-    backgroundColor: colors.surface,
-    borderRadius: radius.xl,
     padding: spacing.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    ...shadows.sm,
+    borderTopWidth: 4,
+    borderTopColor: colors.primaryDark,
   },
-  formHeading: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.md },
-  formIcon: { width: 38, height: 38, borderRadius: radius.md, backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center' },
+  overviewIcon: { ...arch, marginRight: spacing.md },
+  overviewCopy: { flex: 1, minWidth: 68 },
+  overviewTitle: { ...typography.bodySmall, color: colors.textPrimary, fontWeight: '800' },
+  overviewHint: { ...typography.caption, color: colors.textSecondary, marginTop: 2 },
+  metric: { minWidth: 44, alignItems: 'center' },
+  metricValue: { ...typography.h2, color: colors.textPrimary },
+  activeValue: { color: colors.success },
+  metricLabel: { ...typography.caption, color: colors.textSecondary },
+  metricDivider: { width: 1, height: 34, backgroundColor: colors.border, marginHorizontal: spacing.sm },
+  formCard: { ...surface, marginHorizontal: spacing.lg, marginTop: spacing.md, padding: spacing.lg },
+  formHeading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingBottom: spacing.md,
+    marginBottom: spacing.md,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
+  },
+  formIcon: arch,
   formCopy: { flex: 1 },
-  formTitle: { ...typography.h3, color: colors.textPrimary },
+  formTitle: { ...typography.h3, color: colors.textPrimary, letterSpacing: -0.2 },
   formHint: { ...typography.caption, color: colors.textSecondary, marginTop: 2 },
-  createButton: { borderRadius: radius.lg },
+  createButton: { borderRadius: radius.md },
   pad: { padding: spacing.lg },
   list: { padding: spacing.lg, paddingTop: spacing.md, gap: spacing.md, paddingBottom: spacing['3xl'] },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.xl,
-    padding: spacing.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    ...shadows.sm,
-  },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
-  classIcon: { width: 40, height: 40, borderRadius: radius.md, backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center' },
+  card: { ...surface, padding: spacing.lg, borderLeftWidth: 4, borderLeftColor: colors.primary },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  classIcon: arch,
   classCopy: { flex: 1, minWidth: 0 },
-  name: { ...typography.h3, color: colors.textPrimary },
-  meta: { ...typography.bodySmall, color: colors.textSecondary, marginTop: 2 },
-  actions: { flexDirection: 'row', justifyContent: 'flex-end', marginTop: spacing.md },
+  name: { ...typography.h3, color: colors.textPrimary, letterSpacing: -0.2 },
+  meta: { ...typography.bodySmall, color: colors.textSecondary, marginTop: 3 },
+  actions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    marginTop: spacing.md,
+    paddingTop: spacing.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+  },
 });
